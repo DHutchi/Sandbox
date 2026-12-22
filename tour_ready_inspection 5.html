@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tour-Ready Inspection</title>
+<style>
+  :root {
+    --green: #2e7d32; --green-d: #1b5e20; --green-l: #e8f5e9;
+    --red: #c62828; --red-l: #fdecea; --gray: #546e7a; --gray-l: #eceff1;
+    --ink: #1f2933; --line: #d5dbe0; --bg: #f4f6f4; --amber: #b26a00;
+    --maxw: 640px; --pad: 14px; --tap: 52px; --fs: 16px;
+    --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+    --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-size: var(--fs); line-height: 1.4; }
+  button, input, textarea { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; }
+  body[data-screen=start], body[data-screen=review] { --cap: 760px; }
+  .wrap { width: 100%; max-width: min(var(--maxw), var(--cap, 100vw)); margin: 0 auto;
+    padding-left: calc(var(--pad) + var(--sl)); padding-right: calc(var(--pad) + var(--sr)); }
+
+  header.top { position: sticky; top: 0; z-index: 20; background: var(--green-d); color: #fff; padding-top: var(--st); }
+  header.top .wrap { padding-top: 10px; padding-bottom: 10px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .top h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+  .top .sub { font-size: .8rem; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-row > div:first-child { min-width: 0; }
+  .icon-btn { flex: none; background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 50%; width: 40px; height: 40px; font-size: 1.1rem; cursor: pointer; }
+  .progress { height: 5px; background: rgba(255,255,255,.25); }
+  .progress > i { display: block; height: 100%; background: #a5d6a7; width: 0; transition: width .25s; }
+
+  main { padding-top: 14px; padding-bottom: calc(110px + var(--sb)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .sec-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gray); font-weight: 600; }
+  .meta-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; flex-wrap: wrap; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--green-l); color: var(--green-d); }
+  .tag b { background: var(--green-d); color: #fff; border-radius: 50%; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; }
+  .count { font-size: .8rem; color: var(--gray); margin-left: auto; }
+  h2 { margin: 6px 0 6px; font-size: 1.25rem; line-height: 1.25; }
+  h3 { margin: 0 0 6px; font-size: .9rem; }
+  .std { margin: 0 0 12px; color: #33414d; }
+  .box { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .box.inspect { background: var(--green-l); border-left: 4px solid var(--green); }
+  .box ul { margin: 0; padding-left: 18px; }
+  .box li { margin: 4px 0; }
+  .cols { display: block; }
+
+  .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 14px; }
+  .status button { min-height: var(--tap); padding: 8px 6px; font-size: 1rem; font-weight: 600; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .status button.on.pass { background: var(--green); border-color: var(--green); color: #fff; }
+  .status button.on.fail { background: var(--red); border-color: var(--red); color: #fff; }
+  .status button.on.na { background: var(--gray); border-color: var(--gray); color: #fff; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], input[type=date], textarea { display: block; width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid #b8c2c9; border-radius: 8px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); -webkit-appearance: none; appearance: none; text-align: left; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible { outline: 3px solid #81c784; outline-offset: 1px; }
+  .fail-box { background: var(--red-l); border: 1px solid #f1b0ab; border-radius: 10px; padding: 4px 14px 14px; margin: 6px 0 14px; }
+  .fail-box h3 { margin-top: 12px; color: var(--red); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two > * { min-width: 0; }
+
+  .btn { min-height: var(--tap); border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; background: var(--green); color: #fff; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.sec { background: #fff; color: var(--green-d); border: 2px solid var(--green); }
+  .btn.ghost { background: var(--gray-l); color: var(--ink); }
+  .btn.danger { background: var(--red); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn.block { display: flex; width: 100%; }
+  .btn.tight { padding-left: 8px; padding-right: 8px; }
+  .two .btn { padding-left: 6px; padding-right: 6px; font-size: .95rem; }
+  .photo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .thumb { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .thumb button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; cursor: pointer; font-size: 1.2rem; line-height: 1; }
+  .hint { font-size: .8rem; color: var(--gray); margin: 4px 0 0; }
+  .hint.warn { color: var(--red); font-weight: 600; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line); padding-bottom: var(--sb); }
+  .bar-in { display: flex; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .bar .btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  .bar:empty { display: none; }
+
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin: 8px 0 14px; }
+  .chip { min-height: 46px; border: 2px solid var(--line); border-radius: 10px; font-weight: 700; background: #fff; cursor: pointer; font-size: .95rem; }
+  .chip.pass { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip.fail { background: var(--red); border-color: var(--red); color: #fff; }
+  .chip.na { background: var(--gray); border-color: var(--gray); color: #fff; }
+  .chip { position: relative; }
+  .chip.nophoto::after { content: ''; position: absolute; top: 5px; right: 5px; width: 10px; height: 10px; border-radius: 50%; background: #ffb300; border: 2px solid #fff; }
+  a.btn { text-decoration: none; }
+  .chip.cur { box-shadow: 0 0 0 3px #81c784; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--gray); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--line); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; text-align: center; }
+  .stat { background: var(--gray-l); border-radius: 10px; padding: 10px 4px; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .stat span { font-size: .75rem; color: var(--gray); }
+  .stat.p b { color: var(--green); } .stat.f b { color: var(--red); }
+  .issue { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .issue:last-child { border-bottom: 0; }
+  .link { background: none; border: 0; color: var(--green-d); font-weight: 600; text-decoration: underline; cursor: pointer; font: inherit; padding: 10px 8px; min-height: 44px; }
+  .fail-item { border-left: 4px solid var(--red); background: var(--red-l); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: .9rem; }
+  .ok-banner { background: var(--green-l); border: 1px solid #a5d6a7; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; color: var(--green-d); font-weight: 600; }
+  .gap { height: 8px; }
+  .warn-card { background: #fff8e1; border-color: #ffd54f; }
+  .warn-card h3 { color: #8d6e00; }
+  #overlay img.pg { display: block; width: 100%; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; -webkit-touch-callout: default; user-select: auto; }
+
+  #overlay { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.7); overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(14px + var(--st)) calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); }
+  #overlay.show { display: block; }
+  .sheet { background: #fff; border-radius: 14px; max-width: 640px; margin: 0 auto; padding: 16px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sheet-head h2 { margin: 0; }
+  .sheet-head .icon-btn { background: var(--gray-l); color: var(--ink); }
+  #overlay img.full { display: block; max-width: 100%; max-height: 90vh; max-height: 90dvh; margin: 0 auto; border-radius: 8px; }
+  ol.steps { padding-left: 20px; } ol.steps li { margin: 6px 0; }
+  #toast { position: fixed; left: 50%; bottom: calc(96px + var(--sb)); transform: translateX(-50%); background: #263238; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 60; display: none; max-width: 90vw; text-align: center; }
+
+  /* ===== Small phones (360px and under, includes iPhone SE and small Android) ===== */
+  @media (max-width: 360px) {
+    :root { --pad: 10px; }
+    .card { padding: 14px 12px; }
+    .photo-actions, .two { grid-template-columns: 1fr; }
+    .bar .btn { font-size: .95rem; }
+    .stats { gap: 6px; }
+  }
+
+  /* ===== Tablet (portrait and up) ===== */
+  @media (min-width: 700px) {
+    :root { --maxw: 820px; --pad: 24px; --fs: 17px; --tap: 56px; }
+    main { padding-top: 22px; }
+    .card { padding: 24px; border-radius: 16px; }
+    h2 { font-size: 1.5rem; }
+    .thumbs { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+    .status { gap: 12px; }
+    .bar-in { gap: 14px; padding-top: 12px; padding-bottom: 12px; }
+    .stat b { font-size: 1.7rem; }
+    .chips { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .sheet { padding: 24px; }
+  }
+
+  /* ===== Desktop and tablet landscape: two columns ===== */
+  @media (min-width: 960px) {
+    :root { --maxw: 1120px; --pad: 32px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+    .cols > .col-info { position: sticky; top: 100px; }
+    .bar-in { justify-content: space-between; }
+    .bar .btn { flex: 0 1 220px; }
+    .bar .btn.single { flex: 0 1 320px; margin: 0 auto; }
+    .btn:not([disabled]):hover { filter: brightness(1.08); }
+    .status button:hover, .chip:hover { border-color: var(--green); }
+  }
+
+  /* ===== Phones turned sideways (short screens) ===== */
+  @media (max-height: 520px) and (orientation: landscape) {
+    :root { --tap: 44px; --fs: 15px; }
+    header.top .wrap { padding-top: 6px; padding-bottom: 6px; }
+    .icon-btn { width: 40px; height: 40px; }
+    .bar-in { padding-top: 6px; padding-bottom: 6px; }
+    main { padding-bottom: calc(80px + var(--sb)); }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .cols > .col-info { position: static; }
+    #toast { bottom: calc(70px + var(--sb)); }
+  }
+
+  @media (hover: none) { .btn:hover, .status button:hover, .chip:hover { filter: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <h1>Tour-Ready Inspection</h1>
+        <div class="sub" id="subtitle">SHARP facility standard</div>
+      </div>
+      <button class="icon-btn" type="button" data-act="help" aria-label="How to inspect">?</button>
+    </div>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<main id="app" class="wrap"></main>
+<nav class="bar" id="bar" aria-label="Navigation"></nav>
+<div id="overlay"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Settings you can change ---------- */
+  /* SETUP NOTE
+     UPLOAD_URL is blank until you connect the Power Automate flow (see the setup steps in the chat).
+     Paste the flow's "HTTP POST URL" between the quotes. Treat that URL like a password. */
+  var CONFIG = {
+    UPLOAD_URL: '',                              // Power Automate "When an HTTP request is received" URL. Blank = upload button hidden.
+    SHAREPOINT_SITE: 'https://wescodist.sharepoint.com/sites/NortheastOperations',
+    SHAREPOINT_FOLDER_PATH: '/Shared Documents/Main/SHARP/Tour Ready Exports',
+    SHAREPOINT_FOLDER_URL: 'https://wescodist.sharepoint.com/sites/NortheastOperations/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2FNortheastOperations%2FShared%20Documents%2FMain%2FSHARP%2FTour%20Ready%20Exports',
+    EMAIL_TO: 'Dean.Hutchinson@wescodist.com',   // Recipient for the email summary
+    MAX_PHOTOS: 6,                               // Photos allowed per checkpoint
+    MAX_DIM: 1280,                               // Longest photo side in pixels (keeps files small)
+    QUALITY: 0.72                                // JPEG quality 0 to 1
+  };
+
+  /* ---------- Standard content ---------- */
+  var SHARP = {
+    S: 'Safe', H: 'Housekeeping & 5S', A: 'Actions Addressed', R: 'Ready & Professional', P: 'Practices Sustained'
+  };
+  var SECTIONS = [
+    { name: 'Life Safety & Emergency Preparedness' },
+    { name: 'Racking, Storage & Housekeeping' },
+    { name: '5S & Visual Management' }
+  ];
+  var ITEMS = [
+    /* Section 1: Life Safety & Emergency Preparedness */
+    { sec: 0, sharp: 'S', title: 'Visitor safety, PPE and check-in',
+      std: 'Visitor safety expectations, PPE requirements and check-in process are clearly communicated and posted. All necessary PPE is readily available for visitor use.',
+      look: ['Visitor sign-in sheet or log at the entrance', 'Posted rules such as sign in, wear required PPE, stay with your guide', 'Visitor PPE (safety glasses, vests, hearing protection) stocked and easy to reach', 'Signs readable from where a visitor first enters'] },
+    { sec: 0, sharp: 'S', title: 'Hazard communication for visitors',
+      std: 'Visitors are informed of relevant hazards at the location, and PPE requirements are posted in high caution areas (for example cutting or manufacturing).',
+      look: ['PPE required signs at the wire room, cutting stations and similar areas', 'Hazard signs where forklifts or PIT cross walkways', 'Signs match the actual hazard and are not faded or damaged'] },
+    { sec: 0, sharp: 'S', title: 'Emergency Response Plan (ERP)',
+      std: 'ERP is current, including evacuation routes, assembly points and shelter in place areas. Alarm is tested and operable.',
+      look: ['Evacuation maps posted with a current revision or review date', 'Assembly point clearly signed', 'Shelter in place areas identified', 'Alarm test record up to date'] },
+    { sec: 0, sharp: 'S', title: 'Eyewash and first-aid stations',
+      std: 'Eyewash and first-aid stations are stocked, visible and free of obstruction.',
+      look: ['Eyewash station accessible with nothing stored in front of it', 'Inspection tag or flush record current', 'First-aid kit stocked with nothing expired', 'Station signage visible from a distance'] },
+    { sec: 0, sharp: 'S', title: 'Emergency exits and egress paths',
+      std: 'Emergency exits, aisles and egress paths are clear, marked and unobstructed. Exit signs and emergency lighting are illuminated and operational.',
+      look: ['Pallets, carts or trash near exit doors', 'Exit doors open freely', 'Exit signs lit', 'Emergency lights working (test button if available)', 'Floor or aisle markings leading to exits'] },
+    { sec: 0, sharp: 'S', title: 'Dock doors and dock equipment',
+      std: 'Dock doors are closed when not in use, or compliant barriers are in place to prevent falls. Dock plates/levelers, wheel chocks or vehicle restraint systems are in use, and dock light/communication systems are functional.',
+      look: ['Open doors with no trailer have a barrier or chain', 'Wheel chocks or restraints engaged on trailers', 'Dock plate or leveler condition', 'Dock lights and communication lights working'] },
+    { sec: 0, sharp: 'S', title: 'Fire extinguishers and AEDs',
+      std: 'Fire extinguishers, AEDs and emergency equipment are accessible and free from obstruction. Inspection tags are current.',
+      look: ['Inspection tag within the current month or period', 'Gauge in the green range', 'AED cabinet visible and signed', 'Nothing stacked in front of equipment'] },
+
+    /* Section 2: Racking, Storage & Housekeeping */
+    { sec: 1, sharp: 'S', title: 'Racking condition',
+      std: 'Racking is free from visible impact damage, missing safety guards or compromised uprights. Any damage is reported and tagged.',
+      look: ['Bent or dented uprights and damaged beams', 'Missing column guards or end-of-aisle guards', 'Missing beam clips or pins', 'Damage tag in place where damage exists'] },
+    { sec: 1, sharp: 'S', title: 'Load stability and capacity',
+      std: 'Loads are stable, secured and properly stacked. They do not exceed marked capacity or create a tipping hazard.',
+      look: ['Leaning, overhanging or top-heavy pallets', 'Capacity placards visible and loads within them', 'Stretch wrap intact', 'Stack height reasonable for the product'] },
+    { sec: 1, sharp: 'H', title: 'Product locations and hazardous materials',
+      std: 'Products are stored in assigned locations with clear labels. Hazardous materials are stored in compliant locations with proper markings per local regulations.',
+      look: ['Location labels on each bay or beam', 'Product on the shelf matches its label', 'Hazmat storage area or cabinet marked', 'No product stored in aisles or walkways'] },
+    { sec: 1, sharp: 'H', title: 'Pallet locations',
+      std: 'Pallet locations are organized and free from hanging dunnage or loose product. Pallets are placed securely in each location.',
+      look: ['Pallets hanging over the beam edge', 'Broken pallets or loose boards', 'Loose cartons or product on top', 'Dunnage left behind'] },
+    { sec: 1, sharp: 'S', title: 'Pedestrian and PIT separation',
+      std: 'Pedestrian and PIT traffic are separated where applicable (marked pathways, mirrors, guarding, etc).',
+      look: ['Marked walkways with intact floor paint or tape', 'Mirrors at blind corners', 'Barriers or guarding at crossing points', 'Signs at crossings'] },
+    { sec: 1, sharp: 'H', title: 'Returns and problem areas',
+      std: 'Returns and problem areas are controlled and visually understandable.',
+      look: ['Defined and signed returns or hold area', 'Items tagged with a reason or owner', 'No aged or unlabeled material', 'Staging lines or tape marking the area'] },
+    { sec: 1, sharp: 'H', title: 'Cleaning supplies storage',
+      std: 'Cleaning supplies are stored neatly on shadow boards, in supply closets or in marked/designated locations.',
+      look: ['Brooms, mops and spill kits in a marked home', 'Shadow board outlines visible with items returned', 'No supplies left in aisles or work areas'] },
+    { sec: 1, sharp: 'H', title: 'Warehouse floor cleaning',
+      std: 'Warehouse floor is swept daily and scrubbed at least one time per month.',
+      look: ['Dust, debris and dirt along walls and aisles', 'Scrubbing record or schedule', 'Tire marks and spills', 'Corners and under racking'] },
+    { sec: 1, sharp: 'P', title: 'GEMBA walk',
+      std: 'A GEMBA walk has been performed and identified opportunities have been addressed.',
+      look: ['Today\'s GEMBA walk recorded', 'Findings have an owner and a due date', 'Closed items actually fixed on the floor'] },
+    { sec: 1, sharp: 'H', title: 'Work areas and paperwork',
+      std: 'Work areas are organized and clean, with all non-working documents filed into filing cabinets.',
+      look: ['Desks, shipping and receiving desks free of loose paper', 'Filing cabinets labeled and used', 'Nothing personal or unrelated on work surfaces'] },
+    { sec: 1, sharp: 'H', title: 'Trash and debris',
+      std: 'Trash and debris are removed from the floor, work areas, lanes and aisleways. Trash and recycle bins are emptied and not overflowing.',
+      look: ['Stretch wrap, banding and cardboard on the floor', 'Trash and recycle bins not overflowing', 'Wire room scraps and cut ends'] },
+    { sec: 1, sharp: 'S', title: 'Floor condition',
+      std: 'Floors are free of holes, uneven surfaces or slip hazards.',
+      look: ['Cracks or holes, especially at dock transitions', 'Wet spots, oil or spills', 'Curled mats or peeling tape', 'Cords or hoses across walkways'] },
+    { sec: 1, sharp: 'S', title: 'PIT operator certification',
+      std: 'PIT operator certification records are current and accessible.',
+      look: ['Certification roster or binder available', 'No expired certifications', 'Roster matches the operators currently working'] },
+
+    /* Section 3: 5S & Visual Management */
+    { sec: 2, sharp: 'R', title: 'Wesco approved banners',
+      std: 'Wesco approved banners are displayed and in good condition.',
+      look: ['Banners visible at the entrance and in the warehouse', 'Torn, faded or curling banners', 'Current approved version'] },
+    { sec: 2, sharp: 'R', title: 'Required workplace notices',
+      std: 'Required workplace safety and health notices are displayed per local regulatory requirements.',
+      look: ['Notice board in a common area', 'Postings legible and current', 'Nothing covered by other papers'] },
+    { sec: 2, sharp: 'H', title: 'Bulk lanes',
+      std: 'Bulk lanes are striped, with each lane having visible locations identified. Mark N/A if the site has no bulk lanes.',
+      look: ['Lane stripes visible and not worn away', 'Lane or location IDs readable', 'Product staying inside its lane'] },
+    { sec: 2, sharp: 'R', title: 'Breakrooms, meeting rooms and restrooms',
+      std: 'Breakrooms, meeting rooms and restrooms are clean, organized, stocked and maintained.',
+      look: ['Tables, counters and sinks wiped', 'Soap and paper products stocked', 'Trash emptied', 'Refrigerator and microwave clean'] },
+    { sec: 2, sharp: 'H', title: 'Personal belongings',
+      std: 'Employee personal belongings are stored in designated lockers.',
+      look: ['Jackets and bags on work surfaces, racks or product', 'Lockers or hooks labeled and in use', 'Nothing stored in aisles'] },
+    { sec: 2, sharp: 'A', title: 'Daily Management boards',
+      std: 'Daily Management boards are updated to standard per daily management expectations. GEMBA walk scores and corrective actions are posted.',
+      look: ['Metrics current as of today', 'Open actions show an owner and a due date', 'Overdue actions called out', 'Board easy to read from walking distance'] },
+    { sec: 2, sharp: 'H', title: 'Tools, materials and equipment',
+      std: 'All tools, materials and equipment are stored in designated locations and properly labeled.',
+      look: ['Shadow boards in the wire room and work areas', 'Labeled bins and shelves', 'Tools returned to their home', 'Equipment parked in marked locations'] }
+  ];
+  ITEMS.forEach(function (it, i) { it.id = 'i' + (i + 1); it.n = i + 1; });
+
+  /* ---------- State ---------- */
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function blankItem() { return { status: '', notes: '', action: '', owner: '', due: '', photos: [] }; }
+  function newState() {
+    var items = {};
+    ITEMS.forEach(function (i) { items[i.id] = blankItem(); });
+    return {
+      id: 'TR-' + Date.now().toString(36).toUpperCase(),
+      screen: 'start', idx: 0,
+      meta: { facility: '', date: today(), inspector: '' },
+      items: items,
+      review: { preparedBy: '', comments: '' },
+      submittedAt: null
+    };
+  }
+  var S = newState();
+
+  /* ---------- Draft storage (IndexedDB) ---------- */
+  var db = null;
+  function openDB() {
+    return new Promise(function (res) {
+      if (!window.indexedDB) return res(null);
+      try {
+        var r = indexedDB.open('tourready', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+  }
+  function dbGet(k) {
+    return new Promise(function (res) {
+      if (!db) return res(null);
+      try {
+        var q = db.transaction('kv').objectStore('kv').get(k);
+        q.onsuccess = function () { res(q.result || null); };
+        q.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+  }
+  function dbSet(k, v) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
+  function dbDel(k) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} }
+  var saveTimer;
+  function save() { invalidatePdf(); clearTimeout(saveTimer); saveTimer = setTimeout(function () { dbSet('draft', S); }, 300); }
+  function flush() { clearTimeout(saveTimer); dbSet('draft', S); }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+
+  /* ---------- Helpers ---------- */
+  function counts() {
+    var p = 0, f = 0, n = 0, u = 0;
+    ITEMS.forEach(function (i) {
+      var s = S.items[i.id].status;
+      if (s === 'pass') p++; else if (s === 'fail') f++; else if (s === 'na') n++; else u++;
+    });
+    return { p: p, f: f, n: n, u: u, answered: p + f + n, total: ITEMS.length, score: (p + f) ? Math.round(p / (p + f) * 100) : null };
+  }
+  function needsPhoto(d) { return d.status === 'pass' || d.status === 'fail'; }
+  function isReady() { return issues().length === 0 && !!S.review.preparedBy.trim(); }
+  function failGaps(it) {
+    var d = S.items[it.id], m = [];
+    if (d.status === 'fail') {
+      if (!d.action.trim()) m.push('corrective action');
+      if (!d.owner.trim()) m.push('owner');
+      if (!d.due) m.push('due date');
+    }
+    if (needsPhoto(d) && !d.photos.length) m.push('photo');
+    return m;
+  }
+  function issues() {
+    var list = [];
+    if (!S.meta.facility.trim()) list.push({ text: 'Facility name is missing', go: 'start' });
+    if (!S.meta.inspector.trim()) list.push({ text: 'Inspector name is missing', go: 'start' });
+    ITEMS.forEach(function (it, i) {
+      var d = S.items[it.id];
+      if (!d.status) list.push({ text: it.n + '. ' + it.title + ' has not been assessed', go: i });
+      else { var g = failGaps(it); if (g.length) list.push({ text: it.n + '. ' + it.title + ' needs ' + g.join(', '), go: i }); }
+    });
+    return list;
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3200);
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = iso.split('-'); if (p.length !== 3) return iso;
+    return p[1] + '/' + p[2] + '/' + p[0];
+  }
+  function slug(s) { return String(s || 'site').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'site'; }
+
+  /* ---------- Rendering ---------- */
+  function chrome() {
+    var c = counts();
+    $('#prog').style.width = Math.round(c.answered / c.total * 100) + '%';
+    $('#subtitle').textContent = S.meta.facility.trim()
+      ? S.meta.facility.trim() + '  |  ' + c.answered + ' of ' + c.total + ' assessed'
+      : 'SHARP facility standard';
+  }
+
+  function render() {
+    var app = $('#app'), bar = $('#bar');
+    document.body.dataset.screen = S.screen;
+    function inBar(h) { return '<div class="wrap bar-in">' + h + '</div>'; }
+    if (S.screen === 'start') { app.innerHTML = viewStart(); bar.innerHTML = ''; }
+    else if (S.screen === 'inspect') { app.innerHTML = viewInspect(); bar.innerHTML = inBar(barInspect()); }
+    else { app.innerHTML = viewReview(); bar.innerHTML = inBar('<button class="btn ghost single" type="button" data-act="back">Back to checkpoints</button>'); }
+    chrome();
+    if (S.screen === 'review') warmPdf();
+  }
+
+  function viewStart() {
+    var c = counts();
+    var resume = c.answered > 0
+      ? '<div class="ok-banner">A saved inspection is in progress (' + c.answered + ' of ' + c.total + ' assessed).</div>' : '';
+    return '' +
+      '<div class="card">' +
+      '<div class="sec-label">New inspection</div><h2>Facility details</h2>' + resume +
+      '<label for="f-fac">Facility</label>' +
+      '<input id="f-fac" type="text" data-f="meta.facility" value="' + esc(S.meta.facility) + '" placeholder="Site name and number" autocomplete="off">' +
+      '<div class="two"><div><label for="f-date">Date</label><input id="f-date" type="date" data-f="meta.date" value="' + esc(S.meta.date) + '"></div>' +
+      '<div><label for="f-insp">Leader performing inspection</label><input id="f-insp" type="text" data-f="meta.inspector" value="' + esc(S.meta.inspector) + '" autocomplete="name"></div></div>' +
+      '<p class="hint">You will walk ' + ITEMS.length + ' checkpoints in ' + SECTIONS.length + ' sections. Each one shows the standard and examples of what to look for. Take photos as you go. Any failed checkpoint needs a photo and a corrective action with an owner and due date.</p>' +
+      '<button class="btn block" type="button" data-act="start" style="margin-top:14px">' + (c.answered > 0 ? 'Continue inspection' : 'Start inspection') + '</button>' +
+      '</div>' +
+      '<div class="card"><h3>Walk it like a visitor</h3><p class="std" style="margin:0">Tour-Ready is not about preparing for a tour. It is operating every day to a standard you are proud to show. Start at the entrance and follow the route a visitor would take.</p></div>';
+  }
+
+  function viewInspect() {
+    var it = ITEMS[S.idx], d = S.items[it.id], sec = SECTIONS[it.sec];
+    var h = '<div class="card">' +
+      '<div class="sec-label">Section ' + (it.sec + 1) + ' of ' + SECTIONS.length + '  |  ' + esc(sec.name) + '</div>' +
+      '<div class="meta-row"><span class="tag"><b>' + it.sharp + '</b>' + esc(SHARP[it.sharp]) + '</span>' +
+      '<span class="count">Checkpoint ' + it.n + ' of ' + ITEMS.length + '</span></div>' +
+      '<h2>' + esc(it.title) + '</h2>' +
+      '<div class="cols"><div class="col-info">' +
+      '<p class="std">' + esc(it.std) + '</p>' +
+      '<div class="box inspect"><h3>What to inspect</h3><ul>' +
+      it.look.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div></div>' +
+      '<div class="col-input"><h3>Result</h3>' +
+      '<div class="status" role="group" aria-label="Result">' +
+      ['pass', 'fail', 'na'].map(function (s) {
+        var lab = { pass: 'Pass', fail: 'Fail', na: 'N/A' }[s];
+        return '<button type="button" class="' + s + (d.status === s ? ' on' : '') + '" data-act="status" data-v="' + s + '" aria-pressed="' + (d.status === s) + '">' + lab + '</button>';
+      }).join('') + '</div>';
+
+    var np = needsPhoto(d);
+    h += '<h3>Photos' + (np ? ' (required)' : '') + '</h3><div class="photo-actions">' +
+      '<button class="btn" type="button" data-act="cam">Take photo</button>' +
+      '<button class="btn sec" type="button" data-act="pick">Upload photo</button></div>';
+    if (d.photos.length) {
+      h += '<div class="thumbs">' + d.photos.map(function (p, i) {
+        return '<div class="thumb"><img src="' + p.data + '" alt="Photo ' + (i + 1) + '" data-act="view" data-i="' + i + '">' +
+          '<button type="button" data-act="delphoto" data-i="' + i + '" aria-label="Delete photo ' + (i + 1) + '">&times;</button></div>';
+      }).join('') + '</div>';
+    }
+    h += '<p class="hint' + (np && !d.photos.length ? ' warn' : '') + '">' +
+      (d.status === 'pass' ? 'A photo is required for a Pass. ' : d.status === 'fail' ? 'A photo is required for a Fail. ' :
+       d.status === 'na' ? 'No photo needed for N/A. ' : 'Choose a result. A photo is required for Pass and Fail. ') +
+      d.photos.length + ' of ' + CONFIG.MAX_PHOTOS + ' added.</p>';
+
+    h += '<label for="f-notes">Notes</label><textarea id="f-notes" data-f="item.notes" placeholder="What you saw">' + esc(d.notes) + '</textarea>';
+
+    if (d.status === 'fail') {
+      h += '<div class="fail-box"><h3>Corrective action</h3>' +
+        '<label for="f-act">Action required</label><textarea id="f-act" data-f="item.action" placeholder="What will be fixed">' + esc(d.action) + '</textarea>' +
+        '<div class="two"><div><label for="f-own">Owner</label><input id="f-own" type="text" data-f="item.owner" value="' + esc(d.owner) + '" autocomplete="off"></div>' +
+        '<div><label for="f-due">Due date</label><input id="f-due" type="date" data-f="item.due" value="' + esc(d.due) + '"></div></div>' +
+        '<p class="hint">Failed items go on the Daily Management board. If the action is already tracked elsewhere, reference it here instead of creating a duplicate.</p></div>';
+    }
+    return h + '</div></div></div>';
+  }
+
+  function barInspect() {
+    var last = S.idx === ITEMS.length - 1;
+    return '<button class="btn ghost" type="button" data-act="prev"' + (S.idx === 0 ? ' disabled' : '') + '>Back</button>' +
+      '<button class="btn sec" type="button" data-act="overview">All items</button>' +
+      '<button class="btn" type="button" data-act="next">' + (last ? 'Review' : 'Next') + '</button>';
+  }
+
+  function viewReview() {
+    var c = counts(), iss = issues(), ready = iss.length === 0 && S.review.preparedBy.trim();
+    var h = '<div class="card"><div class="sec-label">Review and submit</div><h2>' + esc(S.meta.facility || 'Inspection') + '</h2>' +
+      '<p class="std">' + esc(fmtDate(S.meta.date)) + '  |  ' + esc(S.meta.inspector) + '</p>' +
+      '<div class="stats"><div class="stat p"><b>' + c.p + '</b><span>Pass</span></div>' +
+      '<div class="stat f"><b>' + c.f + '</b><span>Fail</span></div>' +
+      '<div class="stat"><b>' + c.n + '</b><span>N/A</span></div>' +
+      '<div class="stat"><b>' + (c.score == null ? '-' : c.score + '%') + '</b><span>Pass rate</span></div></div>' +
+      '<p class="hint">Pass rate counts Pass divided by Pass plus Fail. N/A items are excluded.</p></div>';
+
+    if (S.uploadedAs) {
+      h += '<div class="ok-banner">Uploaded to SharePoint as ' + esc(S.uploadedAs) + ' at ' + esc(new Date(S.uploadedAt).toLocaleString()) + '.</div>';
+    } else if (S.submittedAt) {
+      h += '<div class="ok-banner">Report ' + (CONFIG.UPLOAD_URL ? 'exported' : 'shared or downloaded') + ' ' + esc(new Date(S.submittedAt).toLocaleString()) + '. ' + (CONFIG.UPLOAD_URL ? 'Not uploaded to SharePoint yet.' : 'Confirm it is in the Tour Ready Exports folder.') + '</div>';
+    }
+
+    if (iss.length) {
+      h += '<div class="card"><h3>Fix these before submitting (' + iss.length + ')</h3>' +
+        iss.map(function (x) {
+          return '<div class="issue"><span>' + esc(x.text) + '</span><button class="link" type="button" data-act="goto" data-go="' + x.go + '">Fix</button></div>';
+        }).join('') + '</div>';
+    }
+
+    var fails = ITEMS.filter(function (it) { return S.items[it.id].status === 'fail'; });
+    if (fails.length) {
+      h += '<div class="card"><h3>Corrective actions (' + fails.length + ')</h3>' + fails.map(function (it) {
+        var d = S.items[it.id];
+        return '<div class="fail-item"><b>' + it.n + '. ' + esc(it.title) + '</b><br>' + esc(d.action || 'No action entered') +
+          '<br><span class="hint">Owner: ' + esc(d.owner || '-') + '  |  Due: ' + esc(fmtDate(d.due) || '-') + '  |  Photos: ' + d.photos.length + '</span></div>';
+      }).join('') + '</div>';
+    }
+
+    h += '<div class="card"><h3>Sign-off</h3>' +
+      '<label for="f-prep">Prepared by</label><input id="f-prep" type="text" data-f="rev.preparedBy" value="' + esc(S.review.preparedBy) + '" autocomplete="name">' +
+      '<label for="f-com">Overall comments (optional)</label><textarea id="f-com" data-f="rev.comments">' + esc(S.review.comments) + '</textarea></div>';
+
+    var dis = (ready && !busy) ? '' : ' disabled';
+    if (FRAMED) {
+      h += '<div class="card warn-card"><h3>Saving may be blocked here</h3><p class="hint" style="color:#5d4037">This app is running inside a preview or another page, and those usually block file saving. If Save or Download does nothing, open the app directly in Edge, Chrome or Safari. You can still use Show report pages to save the report as images.</p>' +
+        '<button class="btn sec block" type="button" data-act="pages"' + dis + '>Show report pages</button></div>';
+    }
+    h += '<div class="card"><h3>Submit</h3>' +
+      (CONFIG.UPLOAD_URL ? '<button class="btn block" type="button" data-act="upload"' + dis + '>Upload to SharePoint</button><div class="gap"></div>' : '') +
+      '<button class="btn ' + (CONFIG.UPLOAD_URL ? 'sec ' : '') + 'block" type="button" data-act="save"' + dis + '>Save PDF (choose location)</button><div class="gap"></div>' +
+      '<button class="btn sec block" type="button" data-act="share"' + dis + '>Email report</button><div class="gap"></div>' +
+      '<div class="two"><button class="btn sec" type="button" data-act="download"' + dis + '>Download PDF</button>' +
+      '<button class="btn sec" type="button" data-act="json"' + dis + '>Download data</button></div><div class="gap"></div>' +
+      '<a class="btn ghost block" href="' + esc(CONFIG.SHAREPOINT_FOLDER_URL) + '" target="_blank" rel="noopener">Open SharePoint folder</a>' +
+      '<p class="hint">' + (CONFIG.UPLOAD_URL
+        ? 'Upload saves the PDF report and a data file to the Tour Ready Exports folder.'
+        : 'Tap Save PDF and pick the Tour Ready Exports folder when asked. On a phone, choose Save to Files or OneDrive. On a computer, a Save As window opens. You can also email the report instead.') + '</p>' +
+      '<button class="btn ghost block" type="button" data-act="new" style="margin-top:14px">Start a new inspection</button></div>';
+    return h;
+  }
+
+  function showOverlay(html) { var o = $('#overlay'); o.innerHTML = html; o.classList.add('show'); }
+  function hideOverlay() { var o = $('#overlay'); o.classList.remove('show'); o.innerHTML = ''; }
+
+  function overviewHTML() {
+    var h = '<div class="sheet"><div class="sheet-head"><h2>All checkpoints</h2><button class="icon-btn" type="button" data-act="closeov" aria-label="Close">&times;</button></div>' +
+      '<div class="legend"><span><i style="background:#2e7d32"></i>Pass</span><span><i style="background:#c62828"></i>Fail</span><span><i style="background:#546e7a"></i>N/A</span><span><i></i>Not done</span><span><i style="background:#ffb300"></i>Photo missing</span></div>';
+    SECTIONS.forEach(function (sec, si) {
+      h += '<h3 style="margin-top:14px">' + esc(sec.name) + '</h3><div class="chips">';
+      ITEMS.forEach(function (it, i) {
+        if (it.sec !== si) return;
+        var st = S.items[it.id].status, miss = needsPhoto(S.items[it.id]) && !S.items[it.id].photos.length;
+        h += '<button type="button" class="chip ' + st + (miss ? ' nophoto' : '') + (i === S.idx ? ' cur' : '') + '" data-act="goto" data-go="' + i + '" title="' + esc(it.title) + '">' + it.n + '</button>';
+      });
+      h += '</div>';
+    });
+    h += '<button class="btn block" type="button" data-act="review">Go to review</button></div>';
+    return h;
+  }
+
+  function helpHTML() {
+    return '<div class="sheet"><div class="sheet-head"><h2>How to inspect</h2><button class="icon-btn" type="button" data-act="closeov" aria-label="Close">&times;</button></div>' +
+      '<p class="std">A SHARP facility is always ready to be seen.</p><ul>' +
+      Object.keys(SHARP).map(function (k) { return '<li><b>' + k + '</b>  ' + esc(SHARP[k]) + '</li>'; }).join('') + '</ul>' +
+      '<h3 style="margin-top:14px">Five-step verification</h3><ol class="steps">' +
+      '<li><b>Walk the visitor route.</b> View the facility from the visitor\'s perspective.</li>' +
+      '<li><b>Observe the condition.</b> Identify visible gaps against the standard.</li>' +
+      '<li><b>Verify the standard.</b> Confirm the condition is routinely managed through existing site processes.</li>' +
+      '<li><b>Address the gap.</b> Fix it now if you can. Otherwise assign the action through the normal site process.</li>' +
+      '<li><b>Confirm closure.</b> Verify the fix and watch for repeat issues.</li></ol>' +
+      '<p class="hint">These are quick visual checks. They complement the GEMBA walk and the monthly safety inspection and do not replace them.</p>' +
+      '<button class="btn block" type="button" data-act="closeov">Close</button></div>';
+  }
+
+  /* ---------- Photos ---------- */
+  var photoTarget = 0;
+  function fileToDataURL(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, CONFIG.MAX_DIM / Math.max(w, h));
+        w = Math.round(w * s); h = Math.round(h * s);
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', CONFIG.QUALITY));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('read')); };
+      img.src = url;
+    });
+  }
+  async function addFiles(fileList) {
+    var it = ITEMS[photoTarget], d = S.items[it.id], files = Array.prototype.slice.call(fileList || []);
+    for (var i = 0; i < files.length; i++) {
+      if (d.photos.length >= CONFIG.MAX_PHOTOS) { toast('Maximum of ' + CONFIG.MAX_PHOTOS + ' photos for this checkpoint'); break; }
+      try { d.photos.push({ data: await fileToDataURL(files[i]), ts: new Date().toISOString() }); }
+      catch (e) { toast('Could not read that photo'); }
+    }
+    save();
+    if (S.screen === 'inspect' && S.idx === photoTarget) render();
+  }
+
+  /* ---------- Report (PDF) and export ---------- */
+  function statusLabel(s) { return { pass: 'Pass', fail: 'Fail', na: 'N/A' }[s] || 'Not assessed'; }
+  function stamp() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function baseName() { return 'TourReady_' + slug(S.meta.facility) + '_' + S.meta.date; }
+  function sendName() { return baseName() + '_' + stamp() + '.pdf'; }
+
+  function loadImg(src) {
+    return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
+  }
+
+  /* Draws each page on a canvas, then wraps the page images in a PDF. No outside libraries. */
+  async function buildPdf() {
+    var PW = 1240, PH = 1754, MX = 70, TOP = 70, BOT = 100, CW = PW - MX * 2;
+    var FONT = '"Segoe UI", Helvetica, Arial, sans-serif';
+    var COL = { green: '#1b5e20', pass: '#2e7d32', fail: '#c62828', na: '#546e7a', ink: '#1f2933', mute: '#546e7a', line: '#d5dbe0', soft: '#eceff1', none: '#90a4ae' };
+    var pages = [], cv, cx, y, c = counts(), m = S.meta;
+
+    function newPage() {
+      cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+      cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, PW, PH);
+      cx.textBaseline = 'top'; pages.push(cv); y = TOP;
+    }
+    function ensure(h) { if (y + h > PH - BOT) newPage(); }
+    function font(sz, w) { cx.font = (w || 400) + ' ' + sz + 'px ' + FONT; }
+    function wrap(str, maxW) {
+      var out = [];
+      String(str == null ? '' : str).split('\n').forEach(function (par) {
+        var words = par.split(/\s+/).filter(Boolean), line = '';
+        if (!words.length) { out.push(''); return; }
+        words.forEach(function (w) {
+          var t = line ? line + ' ' + w : w;
+          if (cx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+        });
+        out.push(line);
+      });
+      return out;
+    }
+    function para(str, sz, weight, color, x, maxW, lh) {
+      font(sz, weight);
+      var lines = wrap(str, maxW);
+      lines.forEach(function (l) { ensure(lh); font(sz, weight); cx.fillStyle = color; cx.fillText(l, x, y); y += lh; });
+    }
+    function rr(x, yy, w, h, r, fill) {
+      cx.beginPath(); cx.moveTo(x + r, yy); cx.arcTo(x + w, yy, x + w, yy + h, r); cx.arcTo(x + w, yy + h, x, yy + h, r);
+      cx.arcTo(x, yy + h, x, yy, r); cx.arcTo(x, yy, x + w, yy, r); cx.closePath(); cx.fillStyle = fill; cx.fill();
+    }
+    function bar(text) {
+      ensure(120); y += 14; cx.fillStyle = COL.green; cx.fillRect(MX, y, CW, 54);
+      font(28, 700); cx.fillStyle = '#fff'; cx.fillText(text, MX + 18, y + 12); y += 54 + 18;
+    }
+
+    newPage();
+    cx.fillStyle = COL.green; cx.fillRect(0, 0, PW, 160);
+    font(48, 700); cx.fillStyle = '#fff'; cx.fillText('Tour-Ready Facility Inspection', MX, 38);
+    font(28, 400); cx.fillStyle = '#c8e6c9'; cx.fillText((m.facility || '') + '   |   ' + fmtDate(m.date), MX, 104);
+    y = 195;
+    para('Leader performing inspection: ' + m.inspector, 26, 400, COL.ink, MX, CW, 38);
+    para('Prepared by: ' + S.review.preparedBy, 26, 400, COL.ink, MX, CW, 38);
+    para('Reference: ' + S.id, 22, 400, COL.mute, MX, CW, 34);
+    y += 14;
+
+    var bw = (CW - 60) / 4, labels = [['Pass', c.p, COL.pass], ['Fail', c.f, COL.fail], ['N/A', c.n, COL.na], ['Pass rate', c.score == null ? '-' : c.score + '%', COL.ink]];
+    ensure(130);
+    labels.forEach(function (b, i) {
+      var bx = MX + i * (bw + 20);
+      rr(bx, y, bw, 112, 14, COL.soft);
+      font(46, 700); cx.fillStyle = b[2]; var tw = cx.measureText(String(b[1])).width; cx.fillText(String(b[1]), bx + (bw - tw) / 2, y + 12);
+      font(22, 400); cx.fillStyle = COL.mute; tw = cx.measureText(b[0]).width; cx.fillText(b[0], bx + (bw - tw) / 2, y + 70);
+    });
+    y += 112 + 18;
+    if (S.review.comments.trim()) { para('Comments: ' + S.review.comments, 24, 400, COL.ink, MX, CW, 34); y += 8; }
+
+    var fails = ITEMS.filter(function (it) { return S.items[it.id].status === 'fail'; });
+    bar('Corrective actions (' + fails.length + ')');
+    if (!fails.length) para('No failed checkpoints.', 24, 400, COL.ink, MX, CW, 34);
+    fails.forEach(function (it) {
+      var d = S.items[it.id], y0;
+      ensure(150); y0 = y;
+      para(it.n + '. ' + it.title, 25, 700, COL.ink, MX + 20, CW - 20, 34);
+      para(d.action, 23, 400, COL.ink, MX + 20, CW - 20, 32);
+      para('Owner: ' + d.owner + '     Due: ' + fmtDate(d.due), 22, 400, COL.mute, MX + 20, CW - 20, 32);
+      if (y > y0) { cx.fillStyle = COL.fail; cx.fillRect(MX, y0, 6, y - y0); }
+      y += 14;
+    });
+
+    for (var si = 0; si < SECTIONS.length; si++) {
+      bar(SECTIONS[si].name);
+      for (var k = 0; k < ITEMS.length; k++) {
+        var it = ITEMS[k]; if (it.sec !== si) continue;
+        var d = S.items[it.id], st = d.status, pc = COL[st] || COL.none, TW = 350, GAP = 25;
+        var loaded = await Promise.all(d.photos.map(function (p) { return loadImg(p.data); }));
+        var thumbH = function (im) { return im ? Math.min(300, Math.round(TW * im.naturalHeight / im.naturalWidth)) : 0; };
+        var rows = []; for (var r0 = 0; r0 < loaded.length; r0 += 3) rows.push(loaded.slice(r0, r0 + 3));
+        var rowH = rows.map(function (r) { return Math.max.apply(null, r.map(thumbH).concat([1])); });
+        font(26, 700); var nT = wrap(it.n + '. ' + it.title, CW - 170).length;
+        font(20, 400); var nS = wrap(it.std, CW).length;
+        var est = Math.max(nT * 34, 50) + nS * 28 + 40;
+        if (d.notes.trim()) { font(22, 400); est += wrap('Notes: ' + d.notes, CW).length * 31; }
+        if (st === 'fail') { font(22, 400); est += wrap('Action: ' + d.action, CW).length * 31 + 30; }
+        rowH.forEach(function (h) { est += h + 14; });
+        ensure(Math.min(est, PH - BOT - TOP));
+        var ty = y;
+        font(26, 700); cx.fillStyle = COL.ink;
+        var tl = wrap(it.n + '. ' + it.title, CW - 170);
+        tl.forEach(function (l) { font(26, 700); cx.fillStyle = COL.ink; cx.fillText(l, MX, y); y += 34; });
+        rr(PW - MX - 150, ty, 150, 40, 20, pc);
+        font(22, 700); cx.fillStyle = '#fff'; var lab = statusLabel(st), lw = cx.measureText(lab).width; cx.fillText(lab, PW - MX - 150 + (150 - lw) / 2, ty + 8);
+        y = Math.max(y, ty + 50);
+        para(it.std, 20, 400, COL.mute, MX, CW, 28);
+        if (d.notes.trim()) para('Notes: ' + d.notes, 22, 400, COL.ink, MX, CW, 31);
+        if (st === 'fail') {
+          para('Action: ' + d.action, 22, 400, COL.fail, MX, CW, 31);
+          para('Owner: ' + d.owner + '     Due: ' + fmtDate(d.due), 21, 400, COL.mute, MX, CW, 30);
+        }
+        if (rows.length) y += 8;
+        rows.forEach(function (row, ri) {
+          ensure(rowH[ri] + 12);
+          row.forEach(function (im, j) {
+            if (!im) return;
+            var x = MX + j * (TW + GAP), h = thumbH(im), w = Math.min(TW, Math.round(h * im.naturalWidth / im.naturalHeight));
+            cx.drawImage(im, x, y, w, h); cx.strokeStyle = COL.line; cx.lineWidth = 2; cx.strokeRect(x, y, w, h);
+          });
+          y += rowH[ri] + 14;
+        });
+        y += 10; ensure(4); cx.fillStyle = COL.line; cx.fillRect(MX, y, CW, 2); y += 18;
+      }
+    }
+
+    pages.forEach(function (p, i) {
+      var g = p.getContext('2d'); g.textBaseline = 'top'; g.font = '400 20px ' + FONT; g.fillStyle = COL.mute;
+      g.fillText('Tour-Ready Inspection  |  ' + (m.facility || '') + '  |  ' + fmtDate(m.date), MX, PH - 62);
+      var t = 'Page ' + (i + 1) + ' of ' + pages.length; g.fillText(t, PW - MX - g.measureText(t).width, PH - 62);
+    });
+
+    var urls = [];
+    var jpegs = pages.map(function (p) {
+      var url = p.toDataURL('image/jpeg', 0.82); urls.push(url);
+      var b64 = url.split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return { bytes: u, w: p.width, h: p.height };
+    });
+    pageUrls = urls;
+    return makePdf(jpegs);
+  }
+
+  function makePdf(imgs) {
+    var enc = new TextEncoder(), parts = [], off = [], len = 0, n = imgs.length;
+    function push(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+    function obj(num, body) { off[num] = len; push(num + ' 0 obj\n' + body + '\nendobj\n'); }
+    push('%PDF-1.4\n');
+    var kids = []; for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>');
+    imgs.forEach(function (im, i) {
+      var pg = 3 + i * 3, ct = pg + 1, ix = pg + 2, stream = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+      obj(pg, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ' + ix + ' 0 R >> >> /Contents ' + ct + ' 0 R >>');
+      obj(ct, '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+      off[ix] = len;
+      push(ix + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>\nstream\n');
+      push(im.bytes); push('\nendstream\nendobj\n');
+    });
+    var total = 3 + n * 3, xr = len, x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (var k = 1; k < total; k++) x += String(off[k]).padStart(10, '0') + ' 00000 n \n';
+    push(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF');
+    var out = new Uint8Array(len), p = 0;
+    parts.forEach(function (b) { out.set(b, p); p += b.length; });
+    return out;
+  }
+
+  function toB64(bytes) {
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(s);
+  }
+
+  var FRAMED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  var pageUrls = [];
+
+  /* Build the PDF ahead of time so Share works inside the tap on phones */
+  var pdfCache = null, pdfPromise = null, warmTimer;
+  function invalidatePdf() { pdfCache = null; pdfPromise = null; }
+  function ensurePdf() {
+    if (pdfCache) return Promise.resolve(pdfCache);
+    if (!pdfPromise) {
+      var p = buildPdf().then(function (b) { if (pdfPromise === p) pdfCache = b; return b; });
+      pdfPromise = p;
+    }
+    return pdfPromise;
+  }
+  function warmPdf() {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(function () {
+      if (S.screen === 'review' && issues().length === 0 && S.review.preparedBy.trim()) ensurePdf().catch(function () {});
+    }, 700);
+  }
+
+  function dataPayload() {
+    var c = counts();
+    return {
+      id: S.id, facility: S.meta.facility, date: S.meta.date, inspector: S.meta.inspector,
+      preparedBy: S.review.preparedBy, comments: S.review.comments,
+      summary: { pass: c.p, fail: c.f, na: c.n, passRate: c.score },
+      generatedAt: new Date().toISOString(),
+      items: ITEMS.map(function (it) {
+        var d = S.items[it.id];
+        return { number: it.n, section: SECTIONS[it.sec].name, sharp: it.sharp, title: it.title, status: d.status,
+          notes: d.notes, action: d.action, owner: d.owner, due: d.due, photoCount: d.photos.length };
+      })
+    };
+  }
+  function downloadBlob(name, type, data) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function markSubmitted() { S.submittedAt = new Date().toISOString(); dbSet('draft', S); render(); }
+  function summaryText(max) {
+    var c = counts(), subj = 'Tour-Ready Inspection - ' + S.meta.facility + ' - ' + fmtDate(S.meta.date);
+    var lines = [subj, '', 'Inspector: ' + S.meta.inspector, 'Pass ' + c.p + ', Fail ' + c.f + ', N/A ' + c.n + (c.score == null ? '' : ', Pass rate ' + c.score + '%'), ''];
+    var fails = ITEMS.filter(function (it) { return S.items[it.id].status === 'fail'; });
+    if (fails.length) {
+      lines.push('Corrective actions');
+      fails.forEach(function (it) { var d = S.items[it.id]; lines.push('- ' + it.n + '. ' + it.title + ': ' + d.action + ' (' + d.owner + ', due ' + fmtDate(d.due) + ')'); });
+    } else lines.push('No failed checkpoints.');
+    lines.push('', 'Full report with photos attached.');
+    var t = lines.join('\n');
+    return { subject: subj, body: t.length > max ? t.slice(0, max - 3) + '...' : t };
+  }
+  function openMail() {
+    var s = summaryText(1500);
+    location.href = 'mailto:' + CONFIG.EMAIL_TO + '?subject=' + encodeURIComponent(s.subject) + '&body=' + encodeURIComponent(s.body);
+  }
+
+  var busy = false;
+  function setBusy(on, label) {
+    busy = on;
+    document.querySelectorAll('[data-act=upload],[data-act=save],[data-act=share],[data-act=download],[data-act=json],[data-act=pages]').forEach(function (b) { b.disabled = on || !isReady(); });
+    var u = document.querySelector('[data-act=upload]'); if (u) u.textContent = on && label ? label : 'Upload to SharePoint';
+  }
+
+  async function doUpload() {
+    if (!CONFIG.UPLOAD_URL || busy) return;
+    setBusy(true, 'Uploading...');
+    try {
+      var pdf = await ensurePdf(), base = baseName() + '_' + stamp(), c = counts();
+      var body = {
+        source: 'TourReadyInspection', siteUrl: CONFIG.SHAREPOINT_SITE, folderPath: CONFIG.SHAREPOINT_FOLDER_PATH,
+        reference: S.id, facility: S.meta.facility, inspectionDate: S.meta.date, inspector: S.meta.inspector, preparedBy: S.review.preparedBy,
+        pass: c.p, fail: c.f, na: c.n, passRate: c.score,
+        pdfName: base + '.pdf', pdfBase64: toB64(pdf),
+        dataName: base + '.json', dataBase64: toB64(new TextEncoder().encode(JSON.stringify(dataPayload(), null, 2)))
+      };
+      var r = await fetch(CONFIG.UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      S.uploadedAs = base + '.pdf'; S.uploadedAt = new Date().toISOString(); S.submittedAt = S.uploadedAt;
+      dbSet('draft', S); busy = false; render(); toast('Uploaded to SharePoint');
+    } catch (e) {
+      busy = false; render();
+      toast(e && e.name === 'TypeError' ? 'Could not confirm the upload. Check the SharePoint folder before sending again.' : 'Upload failed (' + (e && e.message || 'error') + '). Use Download PDF instead.');
+    }
+  }
+  async function doShare() {
+    if (busy) return;
+    if (!pdfCache) { toast('Preparing the report...'); try { await ensurePdf(); toast('Report ready. Tap Share again.'); } catch (e) { toast('Could not build the report.'); } return; }
+    var name = sendName(), file = null, s = summaryText(1500);
+    try { file = new File([pdfCache], name, { type: 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: s.subject, text: s.body }); markSubmitted(); }
+      catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed. Use Download PDF instead.'); }
+    } else {
+      downloadBlob(name, 'application/pdf', pdfCache); markSubmitted();
+      toast('PDF downloaded. Attach it to the email that opens, then send.');
+      setTimeout(openMail, 900);
+    }
+  }
+  /* Pages as images. Works even when the browser blocks file downloads (press and hold or right-click to save). */
+  async function showPages() {
+    try { await ensurePdf(); } catch (e) { toast('Could not build the report.'); return; }
+    showOverlay('<div class="sheet"><div class="sheet-head"><h2>Report pages</h2><button class="icon-btn" type="button" data-act="closeov" aria-label="Close">&times;</button></div>' +
+      '<p class="hint" style="margin-bottom:10px">This screen blocks file downloads. Press and hold a page on a phone, or right-click it on a computer, then choose Save image. Open the app in its own browser tab to save a single PDF.</p>' +
+      pageUrls.map(function (u, i) { return '<img class="pg" src="' + u + '" alt="Report page ' + (i + 1) + ' of ' + pageUrls.length + '">'; }).join('') +
+      '<button class="btn block" type="button" data-act="closeov">Close</button></div>');
+  }
+  function showData() {
+    showOverlay('<div class="sheet"><div class="sheet-head"><h2>Inspection data</h2><button class="icon-btn" type="button" data-act="closeov" aria-label="Close">&times;</button></div>' +
+      '<p class="hint" style="margin-bottom:10px">This screen blocks file downloads. Select all, copy, and paste into a text file.</p>' +
+      '<textarea readonly style="min-height:260px;font-family:Consolas,monospace;font-size:13px">' + esc(JSON.stringify(dataPayload(), null, 2)) + '</textarea>' +
+      '<div class="gap"></div><button class="btn block" type="button" data-act="closeov">Close</button></div>');
+  }
+  async function doSave() {
+    if (busy) return;
+    if (!pdfCache) { toast('Preparing the report...'); try { await ensurePdf(); toast('Report ready. Tap Save PDF again.'); } catch (e) { toast('Could not build the report.'); } return; }
+    var name = sendName(), file = null;
+    try { file = new File([pdfCache], name, { type: 'application/pdf' }); } catch (e) {}
+    /* 1. Save As window (Edge or Chrome on a computer, not available inside a frame) */
+    if (!FRAMED && window.showSaveFilePicker) {
+      try {
+        var h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'PDF report', accept: { 'application/pdf': ['.pdf'] } }] });
+        var w = await h.createWritable(); await w.write(pdfCache); await w.close();
+        markSubmitted(); toast('Saved. Check it is in the Tour Ready Exports folder.'); return;
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    /* 2. Share sheet (phones and tablets): Save to Files, OneDrive, Outlook */
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); markSubmitted(); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    /* 3. Plain download, with the on-screen fallback if this page is inside a frame */
+    downloadBlob(name, 'application/pdf', pdfCache);
+    if (FRAMED) showPages(); else { markSubmitted(); toast('PDF downloaded. Upload it to the SharePoint folder.'); }
+  }
+  async function doDownload() {
+    if (busy) return;
+    try {
+      var pdf = await ensurePdf(); downloadBlob(sendName(), 'application/pdf', pdf);
+      if (FRAMED) showPages(); else markSubmitted();
+    } catch (e) { toast('Could not build the report.'); }
+  }
+  function doData() {
+    if (FRAMED) { showData(); return; }
+    downloadBlob(baseName() + '.json', 'application/json', JSON.stringify(dataPayload(), null, 2)); markSubmitted();
+  }
+
+  /* ---------- Events ---------- */
+  function go(i) { S.idx = Math.max(0, Math.min(ITEMS.length - 1, i)); S.screen = 'inspect'; hideOverlay(); save(); render(); window.scrollTo(0, 0); }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act, it = ITEMS[S.idx], d = S.items[it.id];
+    switch (act) {
+      case 'start':
+        if (!S.meta.facility.trim() || !S.meta.inspector.trim()) { toast('Enter the facility and inspector first'); return; }
+        go(S.idx); break;
+      case 'prev': go(S.idx - 1); break;
+      case 'next':
+        if (needsPhoto(d) && !d.photos.length) { toast('Add a photo before moving on'); return; }
+        if (S.idx === ITEMS.length - 1) { S.screen = 'review'; save(); render(); window.scrollTo(0, 0); } else go(S.idx + 1);
+        break;
+      case 'status': d.status = (d.status === el.dataset.v ? '' : el.dataset.v); save(); render(); break;
+      case 'cam': photoTarget = S.idx; if (d.photos.length >= CONFIG.MAX_PHOTOS) return toast('Maximum photos reached'); $('#cam').click(); break;
+      case 'pick': photoTarget = S.idx; if (d.photos.length >= CONFIG.MAX_PHOTOS) return toast('Maximum photos reached'); $('#pick').click(); break;
+      case 'delphoto': d.photos.splice(+el.dataset.i, 1); save(); render(); break;
+      case 'view': showOverlay('<img class="full" src="' + d.photos[+el.dataset.i].data + '" alt="Photo" data-act="closeov">'); break;
+      case 'overview': showOverlay(overviewHTML()); break;
+      case 'help': showOverlay(helpHTML()); break;
+      case 'closeov': hideOverlay(); break;
+      case 'goto':
+        if (el.dataset.go === 'start') { S.screen = 'start'; hideOverlay(); render(); window.scrollTo(0, 0); } else go(+el.dataset.go);
+        break;
+      case 'review': hideOverlay(); S.screen = 'review'; save(); render(); window.scrollTo(0, 0); break;
+      case 'back': go(S.idx); break;
+      case 'share': doShare(); break;
+      case 'upload': doUpload(); break;
+      case 'save': doSave(); break;
+      case 'download': doDownload(); break;
+      case 'json': doData(); break;
+      case 'pages': showPages(); break;
+      case 'new':
+        if (confirm('Start a new inspection? The current one will be cleared from this device.')) {
+          S = newState(); dbDel('draft'); render(); window.scrollTo(0, 0);
+        }
+        break;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var f = e.target.dataset && e.target.dataset.f; if (!f) return;
+    var v = e.target.value;
+    if (f.indexOf('meta.') === 0) S.meta[f.slice(5)] = v;
+    else if (f.indexOf('rev.') === 0) { S.review[f.slice(4)] = v; if (S.screen === 'review') { var b = document.querySelectorAll('[data-act=share],[data-act=upload],[data-act=save],[data-act=download],[data-act=json],[data-act=pages]'); var ok = issues().length === 0 && v.trim() && !busy; b.forEach(function (x) { x.disabled = !ok; }); warmPdf(); } }
+    else if (f.indexOf('item.') === 0) S.items[ITEMS[S.idx].id][f.slice(5)] = v;
+    save(); chrome();
+  });
+
+  $('#cam').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  $('#pick').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  $('#overlay').addEventListener('click', function (e) { if (e.target.id === 'overlay') hideOverlay(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideOverlay(); });
+
+  /* ---------- Init ---------- */
+  render();
+  openDB().then(function (d) {
+    db = d;
+    return dbGet('draft');
+  }).then(function (draft) {
+    if (draft && draft.items) {
+      var fresh = newState();
+      S = Object.assign(fresh, draft);
+      ITEMS.forEach(function (i) { if (!S.items[i.id]) S.items[i.id] = blankItem(); });
+      if (S.screen === 'review') S.screen = 'inspect';
+      render();
+    }
+  });
+})();
+</script>
+</body>
+</html>
